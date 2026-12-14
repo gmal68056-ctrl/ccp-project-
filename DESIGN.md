@@ -14,11 +14,11 @@
 
 والبرنامج مقسم إلى ثلاث طبقات:
 
-1. **أنواع الدومين.** `Product` و`CartItem` و`OrderItem` و`Order` حاويات بيانات بسيطة. و`Product` كذلك يفرض القاعدتين اللتين تجعلان المنتج منطقيًا (id موجب، وسعر أكبر من صفر) في الـ constructor أو الـ setter الخاص به. وهذه الأنواع لا تعرف شيئًا عن بعضها إلا بالتركيب: `CartItem` يشير إلى `Product`، و`OrderItem` يحمل القيم المنسوخة من منتج.
-2. **المجموعات والخدمات.** `Catalog` يملك مجموعة المنتجات ويجيب على البحث بالـ id. و`Cart` يملك قائمة `CartItem` ويستقبل طلبات الإضافة إلى السلة. و`Checkoutservice` هو الـ class الوحيد الذي يحمل قاعدة تعبر أكثر من object: يأخذ السلة والكتالوج معًا، ويتأكد أن كل سطر في السلة يمكن بيعه فعلًا، ويخصم من المخزن، ويخرج `Order`.
-3. **الحفظ.** `Filerepository` هو الـ class الذي يملك الملفات. ويأخذ في الـ constructor ثلاثة أسماء ملفات: `productsfile` و`ordersfile` و`orderItemfile`. وفيه خمس دوال: `saveproducts` تكتب الكتالوج في `productsfile`، و`LoadingProduct` تقرأه وتبني `Product` من كل سطر، و`saveOrder` تكتب الأوردر كسطر نص واحد في `ordersfile`، و`LoadingOrder` تقرأ الملف مرة أخرى عند التشغيل وتعيد بناء objects من نوع `Order` وتتخطى السجلات التي لا تستطيع قراءتها، و`getNextID` تقرأ `ordersfile` وترجع أعلى id فيه زائد واحد. والاسم الثالث `orderItemfile` يُسند في الـ constructor ولا يُفتح في الكود الحالي.
+1. **أنواع الدومين.** `Product` و`CartItem` و`OrderITem` و`Order` حاويات بيانات بسيطة. و`Product` كذلك يفرض القواعد الثلاث التي تجعل المنتج منطقيًا (id موجب، وسعر أكبر من صفر، ومخزن أكبر من صفر) في الـ constructor، ويردّ القيم غير الصالحة في الـ setters. وهذه الأنواع لا تعرف شيئًا عن بعضها إلا بالتركيب: `CartItem` يحمل رقم المنتج لا نسخته، و`OrderITem` يحمل القيم المنسوخة من منتج.
+2. **المجموعات والخدمات.** `Catalog` يملك مجموعة المنتجات ويجيب على البحث بالـ id. و`Cart` يملك قائمة `CartItem` ويستقبل طلبات الإضافة إلى السلة، ويجمع تكرار المنتج في سطر واحد. و`Checkoutservice` هو الـ class الوحيد الذي يحمل قاعدة تعبر أكثر من object: يأخذ السلة والكتالوج معًا، ويتأكد أن كل سطر في السلة يمكن بيعه فعلًا، ويخصم من المخزن، ويخرج `Order`.
+3. **الحفظ.** `Filerepository` هو الـ class الذي يملك الملفات. ويأخذ في الـ constructor ثلاثة أسماء ملفات: `productsfile` و`ordersfile` و`orderItemfile`. وفيه خمس دوال: `saveproducts` تكتب الكتالوج في `productsfile`، و`LoadingProduct` تقرأه وتبني `Product` من كل سطر، و`saveOrder` تكتب الأوردر كسطر نص واحد في `ordersfile`، و`LoadingOrder` تقرأ الملف في التشغيل بعد الحفظ وتعيد بناء objects من نوع `Order` وتتخطى السجلات التي لا تستطيع قراءتها، و`getNextID` تقرأ `ordersfile` وترجع أعلى id فيه زائد واحد. والاسم الثالث `orderItemfile` يُسند في الـ constructor ولا يُفتح في الكود الحالي.
 
-`main.cpp` هو الـ composition root والـ test harness. يبني كتالوجًا، ويملؤه بالمنتجات التجريبية، وينشئ سلة وcheckout service، ويطلب من الـ repository تحميل الأوردرات، ثم يشغّل بلوكات الاختبار اليدوية. وكل الاختبار في هذا المشروع يحدث من هذه البلوكات؛ فلا يوجد مشروع اختبار منفصل ولا framework للـ unit test.
+`main.cpp` هو الـ composition root والـ test harness. يبني كتالوجًا، ويملؤه بالمنتجات التجريبية، ويحفظه في `products.txt` ثم يقرأه، وينشئ سلة وcheckout service، ويحفظ الأوردر ثم يطلب من الـ repository تحميل الأوردرات، ثم يشغّل بلوكات الاختبار اليدوية. وكل الاختبار في هذا المشروع يحدث من هذه البلوكات؛ فلا يوجد مشروع اختبار منفصل ولا framework للـ unit test.
 
 ومسار البيع:
 
@@ -26,7 +26,7 @@
 operator -> Cart.addproduct(id, qty) -> Cart holds CartItem
 operator -> Checkoutservice.checkout(Cart, Catalog)
                -> reject: empty cart / product not found / not enough stock / inactive
-               -> accept: deduct stock, build Order with OrderItems and total
+               -> accept: deduct stock (مرتين في الكود الحالي، انظر D-04), build Order with OrderItems and total
                -> Filerepository.saveOrder saves the Order as one line in order.txt
 ```
 
@@ -34,76 +34,93 @@ operator -> Checkoutservice.checkout(Cart, Catalog)
 
 ## 2. Class diagram
 
-الرسمة التالية هي نفس محتوى ملف `class-diagram.png`، ويمكن لصقها في التقرير مباشرة. والأسماء داخل الرسمة بالإنجليزية كما هي في الملفات.
+الرسمة التالية بلغة Mermaid، ويمكن لصقها في التقرير مباشرة أو توليد صورة منها. والأسماء داخل الرسمة بالإنجليزية كما هي في الملفات.
 
 ```mermaid
 classDiagram
     class Product {
-        -int id
         -string name
-        -string brand
+        -int ID
+        -string Brand
         -double price
         -int stock
+        -bool Isactive
         -string description
-        -bool active
-        +getId() int
+        +Product(int id, string n, string bran, double p, int s, string des)
+        +getID() int
         +getName() string
         +getBrand() string
         +getPrice() double
         +getStock() int
         +getDescription() string
-        +isActive() bool
-        +setStock(int) void
-        +setActive(bool) void
+        +getIsactive() bool
+        +setPrice(double value) bool
+        +setStock(int value) bool
+        +setActive(bool statue) void
     }
 
-    class Catalog {
-        -Product[] products
-        +addProduct(Product) void
+    class catalog {
+        -vector~Product~ Products
+        +addProduct(Product x) bool
         +findID(int id) Product*
+        +deactiveProduct(int id) bool
+        +getactiveProduct() vector~Product~
+        +getAllProduct() vector~Product~
     }
 
     class CartItem {
-        -Product product
+        -int productID
         -int quantity
-        +getProduct() Product
-        +getQuantity() int
+        +CartItem(int pid, int q)
+        +getProductID() int
+        +getquantity() int
+        +setquantity(int u) bool
+        +increasquantity(int q) bool
     }
 
     class Cart {
-        -CartItem[] items
-        +addproduct(int id, int quantity) bool
-        +getItems() CartItem[]
-        +size() int
+        -vector~CartItem~ items
+        +addproduct(int IDproduct, int quant) bool
+        +getItems() vector~CartItem~
+        +ISEmpty() bool
+        +UpdateItems(int ID, int qty) bool
+        +removeProduct(int ID) bool
+        +Clear() void
     }
 
     class Checkoutservice {
-        +checkout(Cart cart, Catalog catalog) Order
+        -int nextorderID
+        -int nextOrderItemID
+        +Checkoutservice(int nextorderID, int nextOrderItemID)
+        +checkout(Cart cart, catalog cat, string date) Order
     }
 
-    class OrderItem {
-        -int productId
-        -string name
+    class OrderITem {
+        -int IDorderitem
+        -int ProductID
         -int quantity
         -double price
-        +getProductId() int
-        +getName() string
+        -string namesnap
+        -double TotalLines
+        +getOrderItemID() int
+        +getIDProduct() int
         +getQuantity() int
         +getPrice() double
-        +lineTotal() double
+        +getName() string
+        +getTOtalLines() double
     }
 
     class Order {
-        -int id
-        -string date
-        -string status
-        -OrderItem[] items
-        -double total
-        +getId() int
-        +getDate() string
-        +getStatus() string
-        +getItems() OrderItem[]
-        +getTotal() double
+        -vector~OrderITem~ items
+        -int IDorder
+        -string created
+        -string statues
+        -double amount
+        +getOrderID() int
+        +getCreated() string
+        +getstatus() string
+        +getitemsorder() vector~OrderITem~
+        +getTotalamount() double
     }
 
     class Filerepository {
@@ -118,21 +135,21 @@ classDiagram
         +getNextID() int
     }
 
-    Catalog "1" o-- "0..*" Product : holds
+    catalog "1" o-- "0..*" Product : holds
     Cart "1" o-- "0..*" CartItem : holds
-    CartItem "0..*" --> "1" Product : refers to
-    Order "1" o-- "0..*" OrderItem : holds
-    Checkoutservice ..> Catalog : reads and updates stock
+    CartItem "0..*" --> "1" Product : refers by productID
+    Order "1" o-- "0..*" OrderITem : holds
+    Checkoutservice ..> catalog : reads and updates stock
     Checkoutservice ..> Cart : validates
     Checkoutservice ..> Order : creates
     Filerepository ..> Order : saves and loads
     Filerepository ..> Product : writes and rebuilds
-    Filerepository ..> Catalog : reads
+    Filerepository ..> catalog : reads
 ```
 
-**قراءة الرسمة.** المعيّن المملوء (`o--`) يعني composition: المجموعة تملك عناصرها. والسهم العادي يعني reference: `CartItem` يشير إلى `Product` مملوك للكتالوج، ولا يملكه. والسهم المتقطع يعني dependency: `Checkoutservice` يستخدم `Cart` و`Catalog` و`Order` من غير أن يملك أي واحد منها، و`Filerepository` يستخدم `Order` و`Product` و`Catalog` من غير أن يملك أي واحد منها.
+**قراءة الرسمة.** المعيّن المملوء (`o--`) يعني composition: المجموعة تملك عناصرها. والسهم العادي يعني reference: `CartItem` يشير إلى منتج الكتالوج برقمه، ولا يملكه. والسهم المتقطع يعني dependency: `Checkoutservice` يستخدم `Cart` و`Catalog` و`Order` من غير أن يملك أي واحد منها، و`Filerepository` يستخدم `Order` و`Product` و`Catalog` من غير أن يملك أي واحد منها.
 
-**ملاحظة عن أسماء الأعضاء.** أسماء الخصائص أعلاه هي المسجلة للمشروع: id واسم وماركة وسعر ومخزن ووصف للمنتج؛ ومنتج وكمية لسطر السلة؛ و id المنتج والاسم والكمية والسعر لسطر الأوردر؛ و id وتاريخ وحالة و items وإجمالي للأوردر. وإذا كتب header اسم عضو بشكل مختلف، فالنوع والقصد كما هما. وعلامة inactive معروضة باسم `active`. و`CartItem.getProduct` والـ getters الخاصة بـ `Product` معروضة حتى تُقرأ الرسمة. وأسماء الـ class والدوال في صندوق `Filerepository` مكتوبة كما هي في `filerepository.h`: `Filerepository` بحرف F كبير وحرف r صغير، و`saveproducts` بحرف p صغير، و`LoadingProduct` و`saveOrder` و`LoadingOrder` و`getNextID`. ونوع الكتالوج مكتوب في `filerepository.h` بحروف صغيرة (`catalog`)، والرسمة تستخدم `Catalog`، والقصد واحد.
+**ملاحظة عن أسماء الأعضاء.** أسماء الـ classes والدوال والخصائص في الرسمة مكتوبة كما هي في الـ headers، بما فيها الكتابات غير المعتادة: `catalog` بحروف صغيرة، و`OrderITem` بحرف T كبير، و`getID` و`getIsactive`، و`getquantity` و`increasquantity`، و`saveproducts` بحرف p صغير، و`getitemsorder` و`getstatus` و`getTOtalLines`. و`CartItem` لا يحمل `Product` بل `productID`، فسهمه في الرسمة يعني أنه يشير إلى المنتج بالـ id لا بمقبض عليه. ووسائط `checkout` و`saveOrder` و`saveproducts` مأخوذة بالمرجع في الكود، والرسمة تكتب أنواعها فقط.
 
 ## 3. نموذج البيانات
 
@@ -140,7 +157,7 @@ classDiagram
 
 الـ repository يتعامل مع ملفين فعليين: `products.txt` للكتالوج، و`order.txt` للأوردرات. والاسم الثالث الذي يأخذه الـ constructor، `orderItemfile`، مقرر في الـ class ويُسند في الـ constructor، ولا يُفتح في الكود الحالي، فلا يوجد ملف ثالث على القرص.
 
-**`products.txt`**: منتج واحد في كل سطر، سبعة حقول بينها `|`. والـ loader (`LoadingProduct`) يقرأها بهذا الترتيب: الـ id، والاسم، والماركة، والسعر، والمخزن، والوصف، والحالة. والسعر والمخزن يُقرآن كأرقام، والحالة تُقرأ كنص، والمنتج يكون active إذا كان الحقل السابع `1` بالضبط. وأي سطر لا يعطي سبعة حقول يُطبع له `Line: N Is damage, skipped` ويُطرح، وأي سطر لا تتحول أرقامه يُطبع له أن فيه بيانات غير صالحة ويُطرح كذلك. وإذا لم يُفتح الملف تُطبع `Not Found! ` وترجع قائمة فارغة. وترتيب الحقول الذي تكتبه `saveproducts` يخالف ذلك: فهي تكتب الـ id، ثم الاسم، ثم الماركة، ثم الوصف، ثم السعر. فالوصف يقع في الحقل الرابع الذي يقرأه الـ loader كرقم. فإن لم يكن الوصف رقمًا رمى التحويل استثناءً أمسكه الـ loader وطبع أن السطر فيه بيانات غير صالحة وطرح المنتج؛ وإن كان رقمًا حُمّل السطر ببيانات في غير مواضعها، فالوصف يصير سعرًا والسعر يصير مخزنًا. وفي الحالتين لا يعود الكتالوج المحفوظ صحيحًا بعد إعادة التشغيل. وهذا مسجل كحد معروف `L-12`.
+**`products.txt`**: منتج واحد في كل سطر، سبعة حقول بينها `|`. والـ loader (`LoadingProduct`) يقرأها بهذا الترتيب: الـ id، والاسم، والماركة، والسعر، والمخزن، والوصف، والحالة. والسعر والمخزن يُقرآن كأرقام، والحالة تُقرأ كنص، والمنتج يكون active إذا كان الحقل السابع `1` بالضبط. وأي سطر لا يعطي سبعة حقول يُطبع له `Line: NIs damage,skipped` ويُطرح، وأي سطر لا تتحول أرقامه يُطبع له `Line=: N has invalid data` ويُطرح كذلك. وإذا لم يُفتح الملف تُطبع `Not Found! ` وترجع قائمة فارغة. وترتيب الحقول الذي تكتبه `saveproducts` مطابق لترتيب القراءة: id واسم وماركة وسعر ومخزن ووصف وحالة. فالكتالوج المحفوظ يُقرأ كما كُتب. (النسخة الأولى كانت تكتب الوصف في الحقل الرابع، وهو العيب `D-03` الذي صُحح.) وملف `products.txt` الموجود في الريبو مكتوب بترتيب النسخة القديمة، ويكتبه البرنامج من جديد في أول تشغيل.
 
 **`Order`**: سجل واحد في كل سطر في `order.txt`.
 
@@ -149,14 +166,14 @@ classDiagram
 | `id` | integer | primary key | يُحدد كأعلى id موجود في الملف زائد واحد. فريد داخل الملف. |
 | `date` | text، `dd-mm-yy` | - | تاريخ إنشاء الأوردر، يكتبه روتين الحفظ. والكود يسمي هذا الحقل `created` ويقرأه بـ `getCreated`. غير متحقق منه عند التحميل. |
 | `status` | text | - | حالة الأوردر. الأوردرات تُكتب بحالة `placed`؛ والكود الحالي لا يخرج حالة أخرى، ولا يوجد انتقال بين الحالات منفّذ. |
-| `items` | list of `OrderItem` | - | item واحد أو أكثر، يُسلسل داخل السطر نفسه. والأوردر الذي ليس فيه items لا يمكن التعبير عنه في هذا الشكل. |
-| `total` | number | - | مجموع (الكمية × السعر) على الـ items. مشتق: غير مخزن في الملف وغير محسوب مرة أخرى عند التحميل، فأوردر محمّل لا يُظهر إجماليًا إلا إذا حُسب من جديد. |
+| `items` | list of `OrderITem` | - | item واحد أو أكثر، يُسلسل داخل السطر نفسه. والأوردر الذي ليس فيه items لا يمكن التعبير عنه في هذا الشكل. |
+| `total` | number | - | مجموع (الكمية × السعر) على الـ items. مشتق: غير مخزن في الملف، ويحسبه الـ constructor من الـ items، فأوردر محمّل يحمل إجماليًا محسوبًا من جديد لا رقمًا مقروءًا من الملف. |
 
-**`OrderItem`**: جزء واحد من حقل items، خمس قيم بينها `,`.
+**`OrderITem`**: جزء واحد من حقل items، خمس قيم بينها `,`.
 
 | الخصيصة | النوع | المفتاح | ملاحظات |
 | --- | --- | --- | --- |
-| رقم الـ item | integer | - | أول حقل في الـ item، والكود يكتبه بـ `getOrderItemID()` ويقرأه كأول جزء. ويُقرأ كرقم متسلسل داخل الأوردر (1، 2، 3، 4 في السطر المثال)؛ ولم يُتحقق بعد مما إذا كان الـ `OrderItem` يحمل id خاصًا به مستقلًا عن موضعه، وهذا مذكور في القسم 6. وغير مستخدم كمفتاح في الملف. |
+| رقم الـ item | integer | - | أول حقل في الـ item، والكود يكتبه بـ `getOrderItemID()` ويقرأه كأول جزء. و`OrderITem` يحمل `IDorderitem` خاصًا به، يُسنده الـ checkout بالقيمة `nextOrderItemID+i`، فيبدأ من 1 في أول أوردر من كل تشغيل. وغير مستخدم كمفتاح في الملف. |
 | `product id` | integer | foreign key إلى `Product.id` | يعرّف المنتج الذي بيع. |
 | `quantity` | integer | - | عدد الوحدات المبيعة. |
 | `price` | number | - | سعر الوحدة وقت البيع، منسوخ من المنتج. |
@@ -185,24 +202,24 @@ classDiagram
 | `name` | text | - | اسم المنتج الذي يظهر لمن يشغّل البرنامج. |
 | `brand` | text | - | ماركة المنتج. |
 | `price` | number | - | يجب أن يكون أكبر من صفر. وإلا رمى الـ constructor `invalid_argument` برسالة `Price must be greater then zero`. و`setPrice` ترجع `false` عندما تكون القيمة ليست أكبر من صفر. |
-| `stock` | integer | - | الوحدات المتاحة. والـ constructor يرفض المخزن الذي ليس أكبر من صفر، برسالة `Stock cannot be negative`، والشرط يرفض الصفر كذلك رغم أن الرسالة تقول negative. أما `setStock` فترفض القيم السالبة فقط وترجع `false`، فتقبل الصفر. وتقل مع كل checkout ناجح. ولا يوجد مسار إعادة تخزين موثّق في المشروع، فبيانات الكتالوج التجريبية هي المكان الوحيد الذي يرتفع فيه رقم المخزن. |
+| `stock` | integer | - | الوحدات المتاحة. والـ constructor يرفض المخزن الذي ليس أكبر من صفر، برسالة `Stock cannot be negative`، والشرط يرفض الصفر كذلك رغم أن الرسالة تقول negative. أما `setStock` فترفض القيم السالبة فقط وترجع `false`، فتقبل الصفر. وتقل مع كل checkout ناجح، مرتين في الكود الحالي (انظر `D-04`). ولا يوجد مسار إعادة تخزين موثّق في المشروع، فبيانات الكتالوج التجريبية هي المكان الوحيد الذي يرتفع فيه رقم المخزن. |
 | `description` | text | - | وصف حر. |
-| `active` | boolean | - | الـ constructor يضبطها `true` دائمًا ولا يستقبل حالة في وسائطه، وتُغيَّر بعد ذلك بـ `setActive(bool)`. وعندما تكون `false` يبقى المنتج في الكتالوج، لكن الـ checkout يرفضه بـ `Product is not activate`. |
+| `active` | boolean | - | الـ constructor يضبطها `true` دائمًا ولا يستقبل حالة في وسائطه، وتُغيَّر بعد ذلك بـ `setActive(bool)`. وعندما تكون `false` يبقى المنتج في الكتالوج، لكن الـ checkout يرفضه بـ `Product is not activite`. |
 
 ووسائط الـ constructor هي id والاسم والماركة والسعر والمخزن والوصف، بلا وسيط للحالة. وترتيب التعريف داخل الـ class مختلف عن ترتيب الوسائط، فالتعريف يبدأ بالاسم ثم الـ id ثم الماركة ثم السعر ثم المخزن ثم الحالة ثم الوصف. والـ getters المسجلة في `product.h` هي `getName` و`getID` و`getBrand` و`getPrice` و`getStock` و`getDescription` و`getIsactive`، والـ setters هي `setPrice` و`setStock` و`setActive`. والرسمة تكتب قارئ الحالة `isActive`، والكود يسميه `getIsactive`.
 
-**`Catalog`**: مجموعة المنتجات. مفتاحها `Product.id`؛ والبحث بـ `findID(id)`، وهي ترجع المنتج أو null. ولا شيء في الكود الحالي يمنع منتجين من الـ id نفسه، فتفرد الـ id عرف في طريقة ملء الكتالوج لا قيد مفروض. وهذا مسجل كحد معروف في نموذج البيانات.
+**`Catalog`**: مجموعة المنتجات. مفتاحها `Product.id`؛ والبحث بـ `findID(id)`، وهي ترجع المنتج أو null. و`addProduct` ترفض منتجًا id‑ه موجود أصلًا وترجع `false`، فلا يدخل الكتالوج منتجان بالـ id نفسه من هذا المسار. والتفرد مفروض في `addProduct` وحدها، ولا شيء في `Product` يمنع نسختين بالـ id نفسه تُنشأ خارج الكتالوج.
 
 **`CartItem`**: سطر واحد في السلة.
 
 | الخصيصة | النوع | ملاحظات |
 | --- | --- | --- |
-| `product` | reference إلى `Product` | ليس نسخة. فسطر السلة يرى السعر والمخزن الحاليين للمنتج. |
+| `productID` | integer | رقم المنتج في الكتالوج، لا نسخة منه ولا مقبض عليه. والـ checkout هو ما يترجمه إلى منتج بـ `findID`. |
 | `quantity` | integer | الوحدات المطلوبة. يجب أن تكون موجبة وقت الإضافة؛ انظر `RF-09`. |
 
-**`Cart`**: مجموعة سطور السلة، وليس لها مفتاح خاص بها. و`addproduct(id, quantity)` ترجع boolean يقول هل قُبل السطر أم لا؛ و`getItems()` و`size()` تعرضان المحتوى.
+**`Cart`**: مجموعة سطور السلة، وليس لها مفتاح خاص بها. و`addproduct(id, quantity)` ترجع boolean يقول هل قُبل السطر أم لا، وتجمع الكمية على السطر الموجود لو كان المنتج في السلة. و`getItems()` تعرض المحتوى، و`ISEmpty` و`Clear` و`UpdateItems` و`removeProduct` تدير السلة.
 
-**`Checkoutservice`**: لا حالة مخزنة عنده. و`checkout(cart, catalog)` عملية واحدة، إما ترجع `Order` أو ترفض البيع برسالة. وقواعده، بالترتيب الذي يفرضه الكود الحالي: السلة ليست فارغة، والمنتج موجود في الكتالوج، والكمية ليست أكبر من المخزن، والمنتج active. والمخزن يُخصم في مسار القبول فقط.
+**`Checkoutservice`**: يحمل عدّادين فقط، `nextorderID` و`nextOrderItemID`، يبدأ بهما من وسائط الـ constructor ويزيدهما بعد كل checkout ناجح، فالترقيم في الذاكرة لا يعود إلى 1 داخل التشغيل نفسه. و`checkout(cart, catalog, date)` عملية واحدة، إما ترجع `Order` أو ترفض البيع برسالة. وقواعده، بالترتيب الذي يفرضه الكود الحالي: السلة ليست فارغة، والمنتج موجود في الكتالوج، والمنتج active، والكمية ليست أكبر من المخزن. والمخزن يُخصم في مسار القبول فقط، لكنه يُخصم مرتين في الكود الحالي (انظر `D-04`).
 
 ## 4. ملاحظة عن الـ structures
 
@@ -222,19 +239,19 @@ classDiagram
 
 **الـ structure:** sequence container من `CartItem`، يُضاف في آخره.
 
-**كيف تعمل:** تُفحص الكمية المطلوبة أولًا؛ والكمية التي ليست موجبة ترجع `false` دون أن تلمس الحاوية. وفي غير ذلك يُسجل الـ item في الحاوية ويرجع النداء `true`. وكل نداء مقبول يضيف `CartItem` واحدًا يحمل المنتج والكمية المطلوبة.
+**كيف تعمل:** تُفحص الكمية المطلوبة أولًا؛ والكمية التي ليست موجبة ترجع `false` دون أن تلمس الحاوية. وفي غير ذلك: لو كان المنتج في السلة أصلًا تُجمع الكمية على سطره ويرجع النداء نتيجة `increasquantity`، ولو لم يكن فيها يُضاف `CartItem` جديد يحمل رقم المنتج والكمية.
 
-**التكلفة:** الإضافة في الآخر O(1) amortised للـ dynamic array (أو O(1) دائمًا للـ linked list)، و`size()` بـ O(1). وقراءة السلة مرة أخرى O(n) في عدد السطور. والذاكرة تتناسب مع عدد سطور السلة.
+**التكلفة:** الإضافة في الآخر O(1) amortised للـ dynamic array (أو O(1) دائمًا للـ linked list)، ومسح السطور للتحقق من التكرار O(n) مع كل إضافة، و`getItems()` ترجع نسخة من القائمة فتكلف O(n). والذاكرة تتناسب مع عدد سطور السلة.
 
-**نتيجة تستحق الذكر:** بما أن كل نداء مقبول يضيف سطره، فالمنتج نفسه إذا أُضيف مرتين يظهر كسطرين لا كسطر واحد بكمية مضاعفة. والـ checkout بعد ذلك يتحقق من كل سطر مع مخزن المنتج على حدة. ودمج المنتجات المتكررة في السلة كان سيحتاج مسحًا للسطور الموجودة مع كل إضافة، وهي المقايضة التي لم يعملها هذا التصميم؛ والتكلفة أن السلة يمكن أن تحمل سطرين لمنتج واحد.
+**نتيجة تستحق الذكر:** السلة لا تحمل سطرين للمنتج نفسه. فالإضافة تمسح السطور الموجودة أولًا، ولو وجدت المنتج جمعت الكمية على سطره؛ فالثمن مسحة O(n) مع كل إضافة، والمقابل أن الـ checkout يتحقق من كل منتج مرة واحدة.
 
-**لماذا يناسب هذا المشروع:** السلة فيها بضعة سطور وتُقرأ كلها عند الـ checkout، فالإضافة في الآخر لا تكلف شيئًا محسوسًا، وتترك السلة بترتيب ما أضاف من يشغّل البرنامج، وهو الترتيب المتوقع عند قراءتها. وأي حاوية مفهرسة ستدمج المنتج المتكرر في O(1) أو O(log n)، لكنها ستفرض كذلك ترتيب دوران لم يختره من يشغّل البرنامج، وستخفي أن منتجًا واحدًا طُلب مرتين.
+**لماذا يناسب هذا المشروع:** السلة فيها بضعة سطور وتُقرأ كلها عند الـ checkout، فالإضافة في الآخر لا تكلف شيئًا محسوسًا، وتترك السلة بترتيب ما أضاف من يشغّل البرنامج، وهو الترتيب المتوقع عند قراءتها. وأي حاوية مفهرسة ستجعل البحث عن السطر الموجود O(1) أو O(log n) بدل المسح الخطي، لكنها ستفرض ترتيب دوران لم يختره من يشغّل البرنامج. والمسح الخطي هنا مقبول لأن السلة بضعة سطور.
 
 ### 4.3 العملية: تحميل الأوردرات المحفوظة عند التشغيل (`Filerepository.LoadingOrder`)
 
-**الـ structure:** قراءة نص سطرًا بسطر في sequence من `Order`، وكل واحد منها يحمل sequence من `OrderItem`.
+**الـ structure:** قراءة نص سطرًا بسطر في sequence من `Order`، وكل واحد منها يحمل sequence من `OrderITem`.
 
-**كيف تعمل:** تُفتح `ordersfile`، وإذا لم تُفتح تُطبع `Not Found! ` وترجع قائمة فارغة. ثم يُقرأ الملف سطرًا بعد سطر. وكل سطر يُقسم على `|` إلى أربعة حقول، وحقل الـ items يُقسم على `;`، وكل item يُقسم على `,` إلى خمسة أجزاء؛ وإذا لم يعطِ الـ item خمسة أجزاء تُرمى `invalid_argument("bad item")` فيُطرح السطر كله. وأي سطر لا يخرج بأربعة حقول يُطبع له `Line: N Is damage, skipped` ويُطرح، وتكمل القراءة بالسطر الذي بعده. وكل أوردر مقبول يُعاد بناؤه بـ `Order(id, items, created, status)` ويُضاف إلى قائمة الذاكرة. والترقيم لا يُتابع هنا: `getNextID` تقرأ الملف بنفسها عندما يُطلب الـ id التالي.
+**كيف تعمل:** تُفتح `ordersfile`، وإذا لم تُفتح تُطبع `Not Found! ` وترجع قائمة فارغة. ثم يُقرأ الملف سطرًا بعد سطر. وكل سطر يُقسم على `|` إلى أربعة حقول، وحقل الـ items يُقسم على `;`، وكل item يُقسم على `,` إلى خمسة أجزاء؛ وإذا لم يعطِ الـ item خمسة أجزاء تُرمى `invalid_argument("bad item")` فيُطرح السطر كله. وأي سطر لا يخرج بأربعة حقول يُطبع له `Line: NIs damage, skipped` ويُطرح، وتكمل القراءة بالسطر الذي بعده. وكل أوردر مقبول يُعاد بناؤه بـ `Order(id, items, created, status)` ويُضاف إلى قائمة الذاكرة. والترقيم لا يُتابع هنا: `getNextID` تقرأ الملف بنفسها عندما يُطلب الـ id التالي.
 
 **التكلفة:** مرة واحدة على الملف، أي O(L) في عدد الحروف، و L يتناسب مع عدد الأوردرات. وتقسيم كل سطر خطي في طول السطر. والذاكرة تتناسب مع عدد الأوردرات، وكلها ممسوكة في الذاكرة في الوقت نفسه.
 
@@ -272,7 +289,7 @@ classDiagram
 
 ## 5. قرارات التصميم الأساسية
 
-كل قرار أدناه يقول ما اختير، وما يقدمه، وما تكلفته. والتكاليف ليست افتراضية: اثنتان منها هما العيبان المسجلان في سجل التقدم.
+كل قرار أدناه يقول ما اختير، وما يقدمه، وما تكلفته. والتكاليف ليست افتراضية: اثنتان منها هما العيبان `D-01` و`D-02` المسجلان في سجل التقدم.
 
 **D1. قواعد البيع في `Checkoutservice`، لا في `Cart` ولا `Product`.** اختير لأن البيع يجب أن يحقق عدة شروط في الوقت نفسه، وclass واحد يمسك السلة والكتالوج يستطيع فحصها كلها في مكان واحد. المقايضة: `Checkoutservice` يعتمد على المجموعتين، فيصبح الـ class الذي يتغير أكثر من غيره، وأي نداء يتجاوزه (مثلًا بالكتابة في مخزن منتج مباشرة) يمكن أن يكسر القاعدة أن المخزن لا يتغير إلا بالبيع.
 
@@ -294,8 +311,8 @@ classDiagram
 
 1. **أنواع الحاويات.** المشروع يصف الكتالوج كمجموعة منتجات والسلة كقائمة سطور. وتحليل التكلفة أعلاه يفترض الـ sequence container الخاصة بالستاندرد المستخدمة للاثنين (dynamic array). ولو كان أحدهما linked list، فالإضافة في الآخر تبقى O(1) والمسح يبقى O(n)، فلا يتغير أي استنتاج أعلاه.
 2. **ترتيب فحوصات الـ checkout.** الاختبارات المسجلة كل واحد فيها يعزل فشلًا واحدًا، فتُظهر أي رسالة تظهر لأي خطأ؛ لكنها لا تثبت الترتيب الذي تعمل به الفحوصات. والترتيب المذكور في القسم 3.2 قراءة للكود، لا حقيقة مجرّبة وحدها.
-3. **getters و setters المنتج، و`OrderItem.lineTotal()`.** أسماء getters و setters المنتج صارت مؤكدة من `product.h`: `getName` و`getID` و`getBrand` و`getPrice` و`getStock` و`getDescription` و`getIsactive`، و`setPrice` و`setStock` و`setActive`. والرسمة تكتبها بأسماء أقرب إلى `isActive`، والقصد واحد. و`lineTotal()` مساعدة على `OrderItem` كمكان تُحسب فيه (الكمية × السعر) لإجمالي الأوردر، وهي كلام على مستوى التصميم. والحقائق المسجلة عن المشروع هي الخصائص والتحققات الثلاثة في الـ constructor (`id` و`price` و`stock`) وما ترجعه `setPrice` و`setStock`.
-4. **لا إجمالي عند التحميل.** إجمالي الأوردر مشتق من الـ items وليس حقلًا في الملف، فأوردر محمّل لا يحمل إجماليًا إلا إذا حسابه البرنامج من جديد.
-5. **ترتيب حقول `products.txt` بين الكتابة والقراءة.** الـ loader يقرأ سبعة حقول بالترتيب: id، واسم، وماركة، وسعر، ومخزن، ووصف، وحالة. والـ saver يكتب id، واسم، وماركة، ووصف، وسعر. فالوصف يقع في الحقل الرابع الذي يُقرأ كرقم، وهذا عيب مؤكد في الحفظ والتحميل، لا نقطة مفتوحة: المنتج الذي وصفه نص عادي يُطرح عند التحميل برسالة بيانات غير صالحة، والمنتج الذي وصفه رقم يُحمّل ببيانات في غير مواضعها. فكل كتالوج محفوظ بهذا الشكل لا يُقرأ صحيحًا بعد إعادة التشغيل. وهذا مسجل كحد معروف `L-12`، وإصلاحه أن يتوحد ترتيب الحقول في الجهتين. وآخر السطر الذي تكتبه `saveproducts` بعد السعر لم يظهر كاملًا، ولا يغيّر ذلك النتيجة، لأن الحقل الرابع وحده يكفي لوقوع الخطأ.
+3. **getters و setters المنتج، وإجمالي السطر.** أسماء getters و setters المنتج مؤكدة من `product.h`: `getName` و`getID` و`getBrand` و`getPrice` و`getStock` و`getDescription` و`getIsactive`، و`setPrice` و`setStock` و`setActive`. و`getTOtalLines()` في `OrderITem` ترجع (الكمية × السعر) للسطر، ويجمعها `Order` في إجماليه. والتحققات الثلاثة في الـ constructor (`id` و`price` و`stock`) مؤكدة كذلك.
+4. **الإجمالي مشتق.** إجمالي الأوردر ليس حقلًا في الملف؛ `Order` يحسبه في الـ constructor من الـ items، فأوردر محمّل يحمل إجماليًا محسوبًا من جديد لا رقمًا مقروءًا.
+5. **ترتيب حقول `products.txt`.** الـ loader يقرأ سبعة حقول بالترتيب: id، واسم، وماركة، وسعر، ومخزن، ووصف، وحالة. والـ saver يكتب الترتيب نفسه. وكان في النسخة الأولى اختلاف بينهما، وهو `D-03` الذي صُحح وأُعيد اختباره، و`L-12` مغلق.
 6. **`orderItemfile` غير مستخدم.** الاسم مقرر في الـ class ويُسند في الـ constructor، ولا يُفتح في الكود الحالي. فلا يُنسب إليه أي حفظ أو تحميل، ولا يوجد ملف items منفصل.
-7. **دلالة `getOrderItemID`.** الكود يكتب أول جزء من كل item بهذا الـ getter. والملاحظات تقرأ هذا الحقل كرقم متسلسل داخل الأوردر؛ ويبقى أن يُقرأ `OrderItem.h` ليُعرف ما إذا كان id خاصًا بالـ item أم رقم الأوردر الذي ينتمي إليه.
+7. **دلالة `getOrderItemID`.** `OrderITem` يحمل `IDorderitem` خاصًا به، يُسنده الـ checkout بالقيمة `nextOrderItemID+i`، و`saveOrder` تكتبه كأول جزء من الـ item. فهو رقم الـ item لا رقم الأوردر. و`main.cpp` يبدأ الـ `nextOrderItemID` من 1 في كل تشغيل، فالترقيم يبدأ من 1 في أول أوردر من كل تشغيل.
