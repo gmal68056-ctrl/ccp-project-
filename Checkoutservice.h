@@ -50,11 +50,7 @@ orderitems.push_back(item);
  }
 
  Order o(nextorderID,orderitems,date,"placed");
- for(int i=0;i<cartitems.size();i++){
-Product*p=a.findID(cartitems[i].getProductID());
-p->setStock(p->getStock()-cartitems[i].getquantity());
 
- }
  c.Clear();
  nextOrderItemID=nextOrderItemID+cartitems.size();//علشان لما اجي اشتري تاني الاوردياخذ من رقم جديد مش هيدي من رقم 1 كل مره ولكن في الذاكره فقط
  nextorderID=nextorderID+1;

@@ -26,7 +26,7 @@
 operator -> Cart.addproduct(id, qty) -> Cart holds CartItem
 operator -> Checkoutservice.checkout(Cart, Catalog)
                -> reject: empty cart / product not found / not enough stock / inactive
-               -> accept: deduct stock (مرتين في الكود الحالي، انظر D-04), build Order with OrderItems and total
+               -> accept: deduct stock, build Order with OrderItems and total
                -> Filerepository.saveOrder saves the Order as one line in order.txt
 ```
 
@@ -202,7 +202,7 @@ classDiagram
 | `name` | text | - | اسم المنتج الذي يظهر لمن يشغّل البرنامج. |
 | `brand` | text | - | ماركة المنتج. |
 | `price` | number | - | يجب أن يكون أكبر من صفر. وإلا رمى الـ constructor `invalid_argument` برسالة `Price must be greater then zero`. و`setPrice` ترجع `false` عندما تكون القيمة ليست أكبر من صفر. |
-| `stock` | integer | - | الوحدات المتاحة. والـ constructor يرفض المخزن الذي ليس أكبر من صفر، برسالة `Stock cannot be negative`، والشرط يرفض الصفر كذلك رغم أن الرسالة تقول negative. أما `setStock` فترفض القيم السالبة فقط وترجع `false`، فتقبل الصفر. وتقل مع كل checkout ناجح، مرتين في الكود الحالي (انظر `D-04`). ولا يوجد مسار إعادة تخزين موثّق في المشروع، فبيانات الكتالوج التجريبية هي المكان الوحيد الذي يرتفع فيه رقم المخزن. |
+| `stock` | integer | - | الوحدات المتاحة. والـ constructor يرفض المخزن الذي ليس أكبر من صفر، برسالة `Stock cannot be negative`، والشرط يرفض الصفر كذلك رغم أن الرسالة تقول negative. أما `setStock` فترفض القيم السالبة فقط وترجع `false`، فتقبل الصفر. وتقل مع كل checkout ناجح مرة واحدة، وبالمقدار المطلوب بالضبط. ولا يوجد مسار إعادة تخزين موثّق في المشروع، فبيانات الكتالوج التجريبية هي المكان الوحيد الذي يرتفع فيه رقم المخزن. |
 | `description` | text | - | وصف حر. |
 | `active` | boolean | - | الـ constructor يضبطها `true` دائمًا ولا يستقبل حالة في وسائطه، وتُغيَّر بعد ذلك بـ `setActive(bool)`. وعندما تكون `false` يبقى المنتج في الكتالوج، لكن الـ checkout يرفضه بـ `Product is not activite`. |
 
@@ -219,7 +219,7 @@ classDiagram
 
 **`Cart`**: مجموعة سطور السلة، وليس لها مفتاح خاص بها. و`addproduct(id, quantity)` ترجع boolean يقول هل قُبل السطر أم لا، وتجمع الكمية على السطر الموجود لو كان المنتج في السلة. و`getItems()` تعرض المحتوى، و`ISEmpty` و`Clear` و`UpdateItems` و`removeProduct` تدير السلة.
 
-**`Checkoutservice`**: يحمل عدّادين فقط، `nextorderID` و`nextOrderItemID`، يبدأ بهما من وسائط الـ constructor ويزيدهما بعد كل checkout ناجح، فالترقيم في الذاكرة لا يعود إلى 1 داخل التشغيل نفسه. و`checkout(cart, catalog, date)` عملية واحدة، إما ترجع `Order` أو ترفض البيع برسالة. وقواعده، بالترتيب الذي يفرضه الكود الحالي: السلة ليست فارغة، والمنتج موجود في الكتالوج، والمنتج active، والكمية ليست أكبر من المخزن. والمخزن يُخصم في مسار القبول فقط، لكنه يُخصم مرتين في الكود الحالي (انظر `D-04`).
+**`Checkoutservice`**: يحمل عدّادين فقط، `nextorderID` و`nextOrderItemID`، يبدأ بهما من وسائط الـ constructor ويزيدهما بعد كل checkout ناجح، فالترقيم في الذاكرة لا يعود إلى 1 داخل التشغيل نفسه. و`checkout(cart, catalog, date)` عملية واحدة، إما ترجع `Order` أو ترفض البيع برسالة. وقواعده، بالترتيب الذي يفرضه الكود الحالي: السلة ليست فارغة، والمنتج موجود في الكتالوج، والمنتج active، والكمية ليست أكبر من المخزن. والمخزن يُخصم في مسار القبول فقط، مرة واحدة وبالمقدار المطلوب.
 
 ## 4. ملاحظة عن الـ structures
 
