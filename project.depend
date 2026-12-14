@@ -1,0 +1,61 @@
+# depslib dependency file v1.0
+1797057102 source:d:\c++\project\main.cpp
+	<iostream>
+	"product.h"
+	"catalog.h"
+	"filerepository.h"
+	"CartItem.h"
+	"Cart.h"
+	"OrderItem.h"
+	"Order.h"
+	"Checkoutservice.h"
+	<ctime>
+
+1796306918 d:\c++\project\product.h
+	<string>
+	<stdexcept>
+
+1796306698 d:\c++\project\catalog.h
+	<vector>
+	"product.h"
+
+1797239778 d:\c++\project\filerepository.h
+	"product.h"
+	"catalog.h"
+	<string>
+	<fstream>
+	<vector>
+	<sstream>
+	"Order.h"
+	"OrderItem.h"
+	<iostream>
+
+1796306930 d:\c++\project\cartitem.h
+	"product.h"
+	<stdexcept>
+
+1795845089 d:\c++\project\cart.h
+	"CartItem.h"
+	<vector>
+
+1796306973 d:\c++\project\orderitem.h
+	"product.h"
+	<vector>
+	<string>
+	<stdexcept>
+
+1796639648 d:\c++\project\order.h
+	"OrderItem.h"
+	<vector>
+	<string>
+	<stdexcept>
+
+1796823730 d:\c++\project\checkoutservice.h
+	<string>
+	<vector>
+	"catalog.h"
+	"Cart.h"
+	"Order.h"
+	"OrderItem.h"
+	<stdexcept>
+

@@ -1,0 +1,2 @@
+1|Labtop|HP|15 inch|25000|5|1
+2|Mouse|Dell|wirless|200|4|1
